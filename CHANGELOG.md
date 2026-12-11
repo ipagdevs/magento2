@@ -4,6 +4,9 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), e este projeto adere ao [Versionamento Semântico](https://semver.org/spec/v2.0.0.html).
 
+## v2.1.2 - 2026-12-11
+- Implementa a captura online do cartão na API V2: o `execCapture()` de `Model/Method/V2/Cc` estava vazio (`//TODO`) desde a v2.0.0, então "Capture Online" na fatura de um pedido pré-autorizado (status 5) não enviava nenhuma requisição ao iPag e o Magento exibia `Capture Online Error: Capture failed. Status: `, com a transação seguindo pré-autorizada. Agora a captura é enviada via `payment()->captureByTid()` do SDK, a resposta é traduzida para o formato V1 (que o `capture()` valida esperando o status 8) e o erro de validação devolvido pela API (ex.: transação em status que não permite captura) é repassado na mensagem, no mesmo padrão do `execTransaction`. Afetava lojas com a "API Version" em `v2` (padrão desde a v2.0.0); a V1 não tinha o problema.
+
 ## v2.1.1 - 2026-10-26
 - Corrige o retorno do 3DS para a autenticação já concluída, em vez da tela de sucesso do checkout: o `Redirect\Result` consultava o status ao vivo, mas a tela de sucesso lia o `payment.status` gravado no pedido, que só é atualizado quando o callback é processado (alguns segundos depois). Com o pedido ainda em status 4 e `urlAuthentication` preenchida, o cliente era mandado de novo à URL de autenticação e caía numa página de erro da adquirente. Agora, ao ver o pagamento aprovado (status 5 ou 8), o `Redirect\Result` grava a resposta nas informações do pagamento antes de redirecionar. O status do pedido e a fatura seguem por conta do callback.
 

@@ -112,6 +112,30 @@ class Cc extends AbstractCc
 
     protected function execCapture($provider, $tid, $amount = null)
     {
-        //TODO: Implement capture for v2 API
+        $this->logger->loginfo("Capture TID: $tid Amount: $amount", self::class . ' CAPTURE REQUEST');
+
+        try {
+
+            $responseCapture = $provider->payment()->captureByTid($tid, $amount);
+
+            $translatedData = PaymentResponseMapper::translateToV1($responseCapture->getData());
+
+            $maskedResponseData = MaskUtils::applyMaskRecursive($translatedData);
+
+            $this->logger->loginfo($maskedResponseData, self::class . ' CAPTURE RESPONSE');
+
+            return $maskedResponseData;
+
+        } catch (HttpClientException $e) {
+            $validationMessage = GatewayErrorUtils::extractClientErrorMessage($e);
+
+            if ($validationMessage !== null) {
+                throw (new IpagPaymentCcException($validationMessage, 0, $e))->markSafeToDisplay();
+            }
+
+            throw new IpagPaymentCcException('Error executing Cc capture', 0, $e);
+        } catch (\Throwable $th) {
+            throw new IpagPaymentCcException('Error executing Cc capture', 0, $th);
+        }
     }
 }
